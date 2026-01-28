@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF Insight Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #60a5fa, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="bg-[#0f172a] text-slate-200 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-3xl w-full space-y-6">
+        <header class="text-center space-y-2">
+            <h1 class="text-4xl font-bold tracking-tight gradient-text">PDF Insight Engine</h1>
+            <p class="text-slate-400">Extract intelligence from your documents using RAG</p>
+        </header>
+
+        <div class="glass rounded-3xl p-8 shadow-2xl">
+            
+            <form id="form" class="relative group">
+                <input type="file" id="pdfFile" accept=".pdf" class="hidden" required />
+                <label for="pdfFile" id="dropZone" class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-700 rounded-2xl cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all duration-300">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <i id="uploadIcon" class="fas fa-cloud-upload-alt text-4xl mb-3 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+                        <p id="fileName" class="mb-2 text-sm text-slate-400 italic">No file selected</p>
+                        <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold">Drop PDF here or click to browse</p>
+                    </div>
+                </label>
+                
+                <button type="submit" id="uploadBtn" class="mt-6 w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-blue-900/20 active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fas fa-file-import"></i> Upload PDF
+                </button>
+            </form>
+
+            <div class="h-[1px] bg-slate-800 my-8"></div>
+
+            <div class="space-y-4">
+                <button id="summarize" class="w-full py-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl transition-all border border-slate-700 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-wand-magic-sparkles"></i> Summarize PDF
+                </button>
+
+                <div id="resultContainer" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <label class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-2 block">AI Summary</label>
+                    <div id="output" class="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 text-slate-300 leading-relaxed whitespace-pre-wrap italic">
+                        The summary will appear here...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center text-slate-500 text-sm">
+            Powered by RAG Context Enabled
+        </footer>
+    </div>
+
+    <script>
+        const form = document.getElementById("form");
+        const fileInput = document.getElementById("pdfFile");
+        const fileName = document.getElementById("fileName");
+        const output = document.getElementById("output");
+        const resultContainer = document.getElementById("resultContainer");
+        const summarizeBtn = document.getElementById("summarize");
+        const uploadIcon = document.getElementById("uploadIcon");
+
+        window.uploaded = false;
+
+        // UI Update: Show file name when selected
+        fileInput.onchange = () => {
+            if (fileInput.files[0]) {
+                fileName.textContent = fileInput.files[0].name;
+                fileName.classList.remove("text-slate-400");
+                fileName.classList.add("text-blue-400", "font-medium");
+                uploadIcon.classList.add("text-blue-400");
+            }
+        };
+
+        // Handle Upload
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const uploadBtn = document.getElementById("uploadBtn");
+            const originalText = uploadBtn.innerHTML;
+            
+            // Loading State
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = `<i class="fas fa-spinner animate-spin"></i> Uploading...`;
+
+            try {
+                const formData = new FormData();
+                formData.append("pdf", file);
+
+                // Mocking the fetch for UI demo - replace with your actual endpoint
+                const res = await fetch("/upload", { method: "POST", body: formData });
+                
+                window.uploaded = true;
+                uploadBtn.innerHTML = `<i class="fas fa-check"></i> Uploaded Successfully`;
+                uploadBtn.classList.replace("bg-blue-600", "bg-emerald-600");
+            } catch (err) {
+                uploadBtn.innerHTML = `Error Uploading`;
+                uploadBtn.classList.replace("bg-blue-600", "bg-red-600");
+            }
+        };
+
+        // Handle Summarize
+        summarizeBtn.onclick = async () => {
+            if (!window.uploaded) return alert("Please upload a PDF first!");
+
+            resultContainer.classList.remove("hidden");
+            output.innerHTML = `<div class="flex items-center gap-3"><i class="fas fa-circle-notch animate-spin text-blue-500"></i> Thinking and analyzing content...</div>`;
+            summarizeBtn.disabled = true;
+
+            try {
+                const res = await fetch("/summarize", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({})
+                });
+
+                const data = await res.json();
+                output.textContent = data.summary;
+            } catch (err) {
+                output.textContent = "Failed to generate summary. Please try again.";
+            } finally {
+                summarizeBtn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
